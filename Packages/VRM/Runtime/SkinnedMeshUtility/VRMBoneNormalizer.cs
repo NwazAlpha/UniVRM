@@ -107,23 +107,32 @@ namespace VRM
 
             {
                 // springbone
-                var secondary = go.transform.Find("secondary");
-                if (secondary == null)
+                var sourceSecondary = go.transform.Find("secondary");
+                Transform dstSecondary = null;
+                if (sourceSecondary != null)
                 {
-                    secondary = go.transform;
-                }
-
-                var dstSecondary = root.transform.Find("secondary");
-                if (dstSecondary == null)
-                {
-                    dstSecondary = new GameObject("secondary").transform;
-                    dstSecondary.SetParent(root.transform, false);
+                    dstSecondary = root.transform.Find("secondary");
+                    if (dstSecondary == null)
+                    {
+                        dstSecondary = new GameObject("secondary").transform;
+                        dstSecondary.SetParent(root.transform, false);
+                    }
                 }
 
                 // VRMSpringBoneColliderGroup
                 foreach (var src in go.transform.GetComponentsInChildren<VRMSpringBoneColliderGroup>())
                 {
-                    var dst = map[src.transform];
+                    Transform dst;
+                    if (sourceSecondary != null && src.transform == sourceSecondary)
+                    {
+                        dst = dstSecondary;
+                    }
+                    else if (!map.TryGetValue(src.transform, out dst) || dst == null)
+                    {
+                        throw new InvalidOperationException(
+                            $"No normalized transform mapping exists for collider-group host '{src.transform.name}'.");
+                    }
+
                     var dstColliderGroup = dst.gameObject.AddComponent<VRMSpringBoneColliderGroup>();
                     dstColliderGroup.Colliders = src.Colliders.Select(y =>
                     {
@@ -140,12 +149,27 @@ namespace VRM
                 // VRMSpringBone
                 foreach (var src in go.transform.GetComponentsInChildren<VRMSpringBone>())
                 {
-                    var dst = dstSecondary.gameObject.AddComponent<VRMSpringBone>();
+                    Transform dstHost;
+                    if (sourceSecondary != null && src.transform == sourceSecondary)
+                    {
+                        dstHost = dstSecondary;
+                    }
+                    else if (!map.TryGetValue(src.transform, out dstHost) || dstHost == null)
+                    {
+                        throw new InvalidOperationException(
+                            $"No normalized transform mapping exists for spring-bone host '{src.transform.name}'.");
+                    }
+
+                    var dst = dstHost.gameObject.AddComponent<VRMSpringBone>();
                     dst.m_comment = src.m_comment;
                     dst.m_stiffnessForce = src.m_stiffnessForce;
                     dst.m_gravityPower = src.m_gravityPower;
                     dst.m_gravityDir = src.m_gravityDir;
                     dst.m_dragForce = src.m_dragForce;
+                    dst.m_updateType = src.m_updateType;
+                    dst.UseRuntimeScalingSupport = src.UseRuntimeScalingSupport;
+                    dst.ExternalForce = src.ExternalForce;
+                    dst.SetImportedGroupIndex(src.ImportedGroupIndex);
                     if (src.m_center != null)
                     {
                         dst.m_center = map[src.m_center];

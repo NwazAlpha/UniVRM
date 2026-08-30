@@ -21,6 +21,7 @@ namespace VRM
         }
 
         IVrm0XSpringBoneRuntime _springBoneRuntime;
+        readonly Vrm0SpringBoneComponentPlacement _springBonePlacement;
 
         public VRMImporterContext(
             VRMData data,
@@ -28,12 +29,14 @@ namespace VRM
             ITextureDeserializer textureDeserializer = null,
             IMaterialDescriptorGenerator materialGenerator = null,
             ImporterContextSettings settings = null,
-            IVrm0XSpringBoneRuntime springboneRuntime = null)
+            IVrm0XSpringBoneRuntime springboneRuntime = null,
+            Vrm0SpringBoneComponentPlacement springBonePlacement = Vrm0SpringBoneComponentPlacement.Secondary)
             : base(data.Data, externalObjectMap, textureDeserializer, materialGenerator ?? VrmMaterialDescriptorGeneratorUtility.GetValidVrmMaterialDescriptorGenerator(data.VrmExtension), settings ?? new ImporterContextSettings(false))
         {
             _data = data;
             TextureDescriptorGenerator = new VrmTextureDescriptorGenerator(Data, VRM);
             _springBoneRuntime = springboneRuntime ?? new Vrm0XSpringBoneDefaultRuntime();
+            _springBonePlacement = springBonePlacement;
         }
 
         #region OnLoad
@@ -61,7 +64,7 @@ namespace VRM
 
             using (MeasureTime("VRM LoadSecondary"))
             {
-                VRMSpringUtility.LoadSecondary(Root.transform, TryGetNode, VRM.secondaryAnimation);
+                VRMSpringUtility.LoadSecondary(Root.transform, TryGetNode, VRM.secondaryAnimation, _springBonePlacement);
                 await _springBoneRuntime.InitializeAsync(Root, awaitCaller);
             }
             await awaitCaller.NextFrame();

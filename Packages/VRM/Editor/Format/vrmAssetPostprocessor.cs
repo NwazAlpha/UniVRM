@@ -57,6 +57,18 @@ namespace VRM
 
         public static void ImportVrmAndCreatePrefab(string vrmPath, UnityPath prefabPath)
         {
+            ImportVrmAndCreatePrefab(vrmPath, prefabPath, Vrm0SpringBoneComponentPlacement.Secondary);
+        }
+
+        /// <summary>
+        /// Imports a VRM-0 model and selects where VRM spring-bone components are hosted.
+        /// The legacy overload above remains the default-compatible Secondary placement.
+        /// </summary>
+        public static void ImportVrmAndCreatePrefab(
+            string vrmPath,
+            UnityPath prefabPath,
+            Vrm0SpringBoneComponentPlacement springBonePlacement)
+        {
             if (!prefabPath.IsUnderWritableFolder)
             {
                 UniGLTFLogger.Warning($"out of Asset or writable Packages folder: {prefabPath}");
@@ -80,7 +92,11 @@ namespace VRM
 
                 // 確実に Dispose するために敢えて再パースしている
                 using (var data = new GlbFileParser(vrmPath).Parse())
-                using (var context = new VRMImporterContext(new VRMData(data), externalObjectMap: map, settings: settings))
+                using (var context = new VRMImporterContext(
+                    new VRMData(data),
+                    externalObjectMap: map,
+                    settings: settings,
+                    springBonePlacement: springBonePlacement))
                 {
                     var editor = new VRMEditorImporterContext(context, prefabPath);
                     foreach (var textureInfo in context.TextureDescriptorGenerator.Get().GetEnumerable())

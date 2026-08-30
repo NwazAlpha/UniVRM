@@ -23,6 +23,23 @@ namespace VRM
         [SerializeField] public List<Transform> RootBones = new List<Transform>();
         [SerializeField] public float m_hitRadius = 0.02f;
         [SerializeField] public VRMSpringBoneColliderGroup[] ColliderGroups;
+        [SerializeField, HideInInspector] private int m_importedGroupIndex = -1;
+
+        /// <summary>
+        /// The source VRM-0 bone-group index used when this component was imported.
+        /// A negative value means that the component was authored outside a VRM-0 import.
+        /// </summary>
+        public int ImportedGroupIndex => m_importedGroupIndex;
+
+        internal void SetImportedGroupIndex(int index)
+        {
+            if (index < -1)
+            {
+                throw new System.ArgumentOutOfRangeException(nameof(index), index, "Imported spring-bone group index must be -1 or non-negative.");
+            }
+
+            m_importedGroupIndex = index;
+        }
 
         /// <summary>
         /// - アプリケーション開発者用のパラメタである
